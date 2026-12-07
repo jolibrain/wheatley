@@ -10,6 +10,7 @@ class AgentObservation:
         self.do_bidir = rewire_params["bidir"]
         self.vnoding = rewire_params["vnoding"]
         self.self_loops = rewire_params["self_loops"]
+        self.lappe = rewire_params["lappe"]
         if custom_rewirer is not None:
             self.g = custom_rewirer.rewire(simg, rewire_params)
         else:
@@ -57,6 +58,27 @@ class AgentObservation:
         o.node_types = d["node_types"]
         return o
 
+    def do_lappe(self):
+        for ntype1 in self.g._graph.node_types:
+            nnodes1 = self.g.num_nodes(ntype1)
+            for ntype2 in self.g._graph.node_types:
+                nnodes2 = self.g.num_nodes(ntype2)
+                e0 = torch.arange(nnodes1)
+                e1 = torch.arange(nnodes2)
+                e0 = e0.repeat_interleave(nnodes2)
+                e1 = e1.repeat(nnodes1)
+                l1 = self.g._graph[ntype1].lappe[e0]
+                l2 = self.g._graph[ntype1].lappe[e1]
+
+                self.g.add_edges(
+                    e0,
+                    e1,
+                    etype="lappe",
+                    node_type1=ntype1,
+                    node_type2=ntype2,
+                    data={"lappe": torch.mul(l1, l2)},
+                )
+
     def sloops(self):
         for ntype in self.g._graph.node_types:
             nnodes = self.g.num_nodes(ntype)
@@ -73,6 +95,9 @@ class AgentObservation:
 
         if self.self_loops:
             self.sloops()
+
+        if self.lappe is not None and self.lappe != 0:
+            self.do_lappe()
 
         if self.learned_graph_pooling in ["learn", "learninv"]:
             inverse_pooling = self.learned_graph_pooling == "learninv"
