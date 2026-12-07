@@ -78,7 +78,9 @@ class AgentSpecification:
         g2=False,
         nonchrono=None,
         agent_types=None,
+        distppo=False,
     ):
+        self.distppo = distppo
         self.gconv_type = gconv_type
         self.gconv_activation = gconv_activation
         self.graph_has_relu = graph_has_relu
